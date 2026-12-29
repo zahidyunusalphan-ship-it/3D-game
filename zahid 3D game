@@ -1,0 +1,128 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zahid 3D Arena</title>
+<style>
+body { margin:0; overflow:hidden; background:#050914;
+font-family:Arial; color:white; }
+#ui {position:absolute;top:15px;left:15px;z-index:5;font-size:20px}
+#aim {position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+font-size:28px;color:#00ffff;pointer-events:none}
+#controls {position:absolute;bottom:20px;width:100%;
+display:flex;justify-content:space-around;z-index:5}
+button {background:#123b59;color:white;border:2px solid #00cfff;
+border-radius:12px;padding:16px;font-size:17px}
+#fire {background:#075d85}
+</style>
+</head>
+<body>
+<div id="ui">ZAHID 3D ARENA<br>Puan: <span id="score">0</span></div>
+<div id="aim">+</div>
+<div id="controls">
+<button id="left">SOL</button>
+<button id="fire">ATEŞ</button>
+<button id="right">SAĞ</button>
+</div>
+
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x071426);
+scene.fog = new THREE.Fog(0x071426,10,45);
+
+const camera = new THREE.PerspectiveCamera(
+75,innerWidth/innerHeight,0.1,100);
+camera.position.set(0,2,7);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x223355,2));
+
+const light = new THREE.PointLight(0x00ccff,30,30);
+light.position.set(0,7,0);
+scene.add(light);
+
+const floor = new THREE.Mesh(
+new THREE.PlaneGeometry(100,100),
+new THREE.MeshStandardMaterial({color:0x18283a})
+);
+floor.rotation.x=-Math.PI/2;
+scene.add(floor);
+
+const grid = new THREE.GridHelper(100,50,0x00aaff,0x244466);
+scene.add(grid);
+
+const targets=[];
+const targetGeo=new THREE.SphereGeometry(0.55,24,24);
+
+for(let i=0;i<8;i++){
+ const material=new THREE.MeshStandardMaterial({
+ color:0x00ccff,emissive:0x005577,
+ metalness:0.5,roughness:0.2
+ });
+ const target=new THREE.Mesh(targetGeo,material);
+ target.position.set((Math.random()-0.5)*12,
+ 1.5+Math.random()*2,-5-Math.random()*20);
+ scene.add(target);
+ targets.push(target);
+}
+
+let score=0;
+let direction=0;
+const raycaster=new THREE.Raycaster();
+
+function shoot(){
+ raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
+ const hits=raycaster.intersectObjects(targets);
+ if(hits.length){
+  const target=hits[0].object;
+  target.position.set((Math.random()-0.5)*12,
+  1.5+Math.random()*2,-5-Math.random()*20);
+  score+=10;
+  document.getElementById('score').textContent=score;
+ }
+}
+
+document.getElementById('fire').addEventListener('click',shoot);
+
+document.getElementById('left').addEventListener('pointerdown',()=>{
+ direction=1;
+});
+document.getElementById('right').addEventListener('pointerdown',()=>{
+ direction=-1;
+});
+document.getElementById('left').addEventListener('pointerup',()=>direction=0);
+document.getElementById('right').addEventListener('pointerup',()=>direction=0);
+document.getElementById('left').addEventListener('pointerleave',()=>direction=0);
+document.getElementById('right').addEventListener('pointerleave',()=>direction=0);
+
+function animate(){
+ requestAnimationFrame(animate);
+
+ camera.position.x+=direction*0.08;
+ camera.position.x=Math.max(-5,Math.min(5,camera.position.x));
+
+ targets.forEach((t,i)=>{
+  t.position.y+=Math.sin(Date.now()*0.001+i)*0.002;
+ });
+
+ renderer.render(scene,camera);
+}
+animate();
+
+window.addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
